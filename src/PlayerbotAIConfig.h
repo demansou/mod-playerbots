@@ -347,6 +347,7 @@ public:
 
     uint32 commandServerPort;
     bool perfMonEnabled;
+    uint32 telemetryInterval = 0;
     bool summonWhenGroup;
     ShowHideCosmetic randomBotShowHelmet;
     ShowHideCosmetic randomBotShowCloak;
@@ -367,6 +368,8 @@ public:
     bool botActiveAloneSmartScale;
     uint32 botActiveAloneSmartScaleDiffLimitfloor;
     uint32 botActiveAloneSmartScaleDiffLimitCeiling;
+    uint32 botActiveAloneSmartScaleMetric;
+    uint32 botActiveAloneSmartScaleMinActivity;
     uint32 botActiveAloneSmartScaleWhenMinLevel;
     uint32 botActiveAloneSmartScaleWhenMaxLevel;
 

@@ -9,9 +9,11 @@
 
 #include "Log.h"
 #include "PlayerbotOperation.h"
+#include <map>
 #include <memory>
 #include <mutex>
 #include <queue>
+#include <string>
 
 /**
  * @brief Processes thread-unsafe bot operations in the world thread
@@ -80,17 +82,54 @@ public:
     /**
      * @brief Get statistics about operation processing
      */
+    struct OperationStatistics
+    {
+        uint64 totalQueued = 0;
+        uint64 totalProcessed = 0;
+        uint64 totalFailed = 0;
+        uint64 totalSkipped = 0;
+        uint64 totalDropped = 0;
+        uint32 currentQueued = 0;
+        uint32 queueHighWaterMark = 0;
+        uint32 intervalQueueHighWaterMark = 0;
+        uint64 totalQueueWaitTimeMs = 0;
+        uint64 queueWaitSamples = 0;
+        uint64 totalExecutionTimeMs = 0;
+        uint64 executionSamples = 0;
+        uint32 maxQueueWaitTimeMs = 0;
+        uint32 intervalMaxQueueWaitTimeMs = 0;
+        uint32 maxExecutionTimeMs = 0;
+        uint32 intervalMaxExecutionTimeMs = 0;
+    };
+
     struct Statistics
     {
+        uint64 totalOperationsQueued = 0;
         uint64 totalOperationsProcessed = 0;
         uint64 totalOperationsFailed = 0;
         uint64 totalOperationsSkipped = 0;
+        uint64 totalOperationsDropped = 0;
         uint32 currentQueueSize = 0;
-        uint32 maxQueueSize = 0;
+        uint32 queueHighWaterMark = 0;
+        uint32 intervalQueueHighWaterMark = 0;
+        uint32 queueCapacity = 0;
+        uint32 batchSize = 0;
+        uint64 totalQueueWaitTimeMs = 0;
+        uint64 queueWaitSamples = 0;
+        uint64 totalExecutionTimeMs = 0;
+        uint64 executionSamples = 0;
         uint32 averageExecutionTimeMs = 0;
+        uint32 averageQueueWaitTimeMs = 0;
+        uint32 maxQueueWaitTimeMs = 0;
+        uint32 intervalMaxQueueWaitTimeMs = 0;
+        uint32 maxExecutionTimeMs = 0;
+        uint32 intervalMaxExecutionTimeMs = 0;
+        uint32 oldestQueuedOperationAgeMs = 0;
+        bool processingEnabled = true;
+        std::map<std::string, OperationStatistics> operations;
     };
 
-    Statistics GetStatistics() const;
+    Statistics GetStatistics(bool resetInterval = false);
 
     /**
      * @brief Enable/disable operation processing
@@ -135,9 +174,16 @@ private:
      */
     void CheckQueueHealth();
 
+    struct QueuedOperation
+    {
+        std::unique_ptr<PlayerbotOperation> operation;
+        uint32 queuedAtMs;
+        std::string name;
+    };
+
     // Thread-safe queue
     mutable std::mutex m_queueMutex;
-    std::queue<std::unique_ptr<PlayerbotOperation>> m_operationQueue;
+    std::queue<QueuedOperation> m_operationQueue;
 
     // Configuration
     bool m_enabled;

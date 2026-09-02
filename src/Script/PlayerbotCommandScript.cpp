@@ -8,9 +8,11 @@
 #include "Chat.h"
 #include "GuildTaskMgr.h"
 #include "PerfMonitor.h"
+#include "PlayerbotTelemetry.h"
 #include "PlayerbotMgr.h"
 #include "RandomPlayerbotMgr.h"
 #include "ScriptMgr.h"
+#include "StringFormat.h"
 
 using namespace Acore::ChatCommands;
 
@@ -37,6 +39,7 @@ public:
             {"gtask", HandleGuildTaskCommand, SEC_GAMEMASTER, Console::Yes},
             {"pmon", HandlePerfMonCommand, SEC_GAMEMASTER, Console::Yes},
             {"rndbot", HandleRandomPlayerbotCommand, SEC_GAMEMASTER, Console::Yes},
+            {"telemetry", HandleTelemetryCommand, SEC_GAMEMASTER, Console::Yes},
             {"debug", playerbotsDebugCommandTable},
             {"account", playerbotsAccountCommandTable},
         };
@@ -94,6 +97,58 @@ public:
         }
 
         sPerfMonitor.PrintStats();
+        return true;
+    }
+
+    static bool HandleTelemetryCommand(ChatHandler* handler, char const* /*args*/)
+    {
+        PlayerbotTelemetrySnapshot snapshot = sPlayerbotTelemetry.CaptureSnapshot();
+        sPlayerbotTelemetry.LogSnapshot(snapshot);
+
+        handler->SendSysMessage(Acore::StringFormat(
+            "Telemetry schema {}, run {}, sample {}, {} ms since the last periodic boundary.",
+            snapshot.schemaVersion, snapshot.runId, snapshot.sequence, snapshot.intervalMs));
+        handler->SendSysMessage(Acore::StringFormat(
+            "Playerbots: {} online ({:+}), {} active ({:+}) across {}/{} maps and {}/{} zones; {} moving, {} in "
+            "combat, {} dead.",
+            snapshot.botsOnline, snapshot.botsOnlineDelta, snapshot.botsActive, snapshot.botsActiveDelta,
+            snapshot.activeBotMapCount, snapshot.botMapCount, snapshot.activeBotZoneCount, snapshot.botZoneCount,
+            snapshot.botsMoving, snapshot.botsInCombat, snapshot.botsDead));
+        handler->SendSysMessage(Acore::StringFormat(
+            "SmartScale: {} using {}={} ms (floor/ceiling {}/{} ms), activity {}% -> {}% (minimum {}%); "
+            "{}/{} bots eligible, expected rotation/effective/suppressed = {}/{}/{}.",
+            snapshot.smartScaleState, snapshot.smartScaleMetric, snapshot.smartScaleObservedMs,
+            snapshot.smartScaleFloorMs, snapshot.smartScaleCeilingMs, snapshot.activityTargetPercent,
+            snapshot.smartScaleEffectivePercent, snapshot.smartScaleMinimumPercent,
+            snapshot.smartScaleEligibleBots, snapshot.botsWithAI, snapshot.activityRotationTargetCount,
+            snapshot.activityEffectiveTargetCount, snapshot.activitySuppressedTargetCount));
+        handler->SendSysMessage(Acore::StringFormat(
+            "World tick ({} samples): last/mean/p50/p95/p99/max = {}/{}/{}/{}/{}/{} ms; interval max = {} ms; "
+            ">50/>100/>500/>1000 ms = {}/{}/{}/{}.",
+            snapshot.tickDatasetSize, snapshot.tickLastMs, snapshot.tickMeanMs, snapshot.tickP50Ms,
+            snapshot.tickP95Ms, snapshot.tickP99Ms, snapshot.tickWindowMaxMs, snapshot.tickIntervalMaxMs,
+            snapshot.tickIntervalOver50Ms, snapshot.tickIntervalOver100Ms, snapshot.tickIntervalOver500Ms,
+            snapshot.tickIntervalOver1000Ms));
+        handler->SendSysMessage(Acore::StringFormat(
+            "World queue: {}/{} current/capacity, {} interval high-water, {} ms oldest, {}/{} ms interval "
+            "wait average/max; queued +{}, processed +{}, failed +{}, skipped +{}, dropped +{}.",
+            snapshot.queueCurrent, snapshot.queueCapacity, snapshot.queueIntervalHighWater, snapshot.queueOldestMs,
+            snapshot.queueIntervalWaitAverageMs, snapshot.queueIntervalWaitMaxMs,
+            snapshot.queueOperationsQueuedDelta, snapshot.queueOperationsProcessedDelta,
+            snapshot.queueOperationsFailedDelta, snapshot.queueOperationsSkippedDelta,
+            snapshot.queueOperationsDroppedDelta));
+
+        for (PlayerbotQueueOperationTelemetry const& operation : snapshot.queueOperations)
+        {
+            handler->SendSysMessage(Acore::StringFormat(
+                "Queue {}: {} current, {} interval high-water; queued +{}, processed +{}, failed +{}, skipped "
+                "+{}, dropped +{}; interval wait avg/max {}/{} ms; interval execution avg/max {}/{} ms.",
+                operation.name, operation.currentQueued, operation.queueIntervalHighWater, operation.queuedDelta,
+                operation.processedDelta, operation.failedDelta, operation.skippedDelta, operation.droppedDelta,
+                operation.queueIntervalWaitAverageMs, operation.queueIntervalWaitMaxMs,
+                operation.executionIntervalAverageMs, operation.executionIntervalMaxMs));
+        }
+
         return true;
     }
 

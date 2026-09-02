@@ -1300,9 +1300,19 @@ AiPlayerbot.BotActiveAloneForceWhenInGuild = 1
 #   Bots outside the range always use the full BotActiveAlone value.
 #   Force rules always win over SmartScale.
 #
+# Metric — selects the rolling world-update signal used by SmartScale.
+#   0 = maximum (legacy; a single spike can suspend activity for the whole window)
+#   1 = mean (recommended; responsive to sustained load without latching on one outlier)
+#   2 = p95 (tail-sensitive, but less reactive than the maximum)
+#
+# MinActivity — minimum autonomous activity percentage retained at or above the ceiling.
+#   Keep at 0 for fail-safe suspension. Forced-active rules still apply.
+#
 AiPlayerbot.botActiveAloneSmartScale = 1
 AiPlayerbot.botActiveAloneSmartScaleDiffLimitfloor = 50
 AiPlayerbot.botActiveAloneSmartScaleDiffLimitCeiling = 200
+AiPlayerbot.botActiveAloneSmartScaleMetric = 1
+AiPlayerbot.botActiveAloneSmartScaleMinActivity = 0
 AiPlayerbot.botActiveAloneSmartScaleWhenMinLevel = 1
 AiPlayerbot.botActiveAloneSmartScaleWhenMaxLevel = 80
 
@@ -2535,6 +2545,12 @@ AiPlayerbot.TellWhenAvoidAoe = 0
 
 # Enable/Disable performance monitor
 AiPlayerbot.PerfMonEnabled = 0
+
+# Interval in seconds between structured Playerbots telemetry snapshots.
+# Set to 0 to disable periodic snapshots. The `.playerbots telemetry` command remains available.
+# Snapshots are key=value lines in the playerbots.telemetry log category.
+# Default: 0
+AiPlayerbot.TelemetryInterval = 0
 
 #
 #
